@@ -28,6 +28,27 @@ with tempfile.TemporaryDirectory(prefix='comicdesk-clean-') as temp:
         assert all(board['sessionCounts'].get(k,0)>0 for k in ('codex','claude','cohub')),board
         assert board['metrics']['cloudCliCalls']==board['metrics']['modelCalls']==0
         assert len({c['id'] for c in board['board']['cards']})==len(board['board']['cards'])
+        desktop=req('/api/desk/morning')
+        assert desktop['demo'] and desktop['waitingCount']==2
+        assert desktop['schedule']['available'] is False
+        assert req('/api/desk/journal/day?date='+desktop['date'])['kind']=='page'
+        summary=req('/api/desk/skills/summary/status')
+        assert summary['state']=='done' and summary['canRun'] is False
+        assert req('/api/desk/skills/github/status')['canRun'] is False
+        with urllib.request.urlopen(base+summary['fileUrl']+'&download=1') as r:
+            assert 'attachment' in r.headers.get('Content-Disposition','') and b'# ' in r.read()
+        with urllib.request.urlopen(base+'/journal-preview.html') as r:
+            assert b'morning.js' in r.read()
+        for path,headers,body,expected in [('/api/desk/morning',{'Origin':'https://example.com'},None,403),
+            ('/api/desk/journal/day?date='+desktop['date']+'&date='+desktop['date'],{},None,400),
+            ('/api/desk/journal/day?date=2026-02-30',{},None,400),
+            ('/api/desk/skills/summary/file?id=../../outside',{},None,400),
+            ('/api/desk/skills/summary/run',{},b'{}',409),
+            ('/api/desk/skills/github/run',{'Origin':'https://example.com'},b'{}',403),
+            ('/api/desk/morning/refresh',{},b'{"command":"anything"}',400)]:
+            try:urllib.request.urlopen(urllib.request.Request(base+path,data=body,headers=headers),timeout=5)
+            except urllib.error.HTTPError as e:assert e.code==expected,(path,e.code)
+            else:raise AssertionError('预览边界未拒绝：'+path)
         back=req('/api/desk/card?id=sample:review')
         assert back['collaboration']['writeback']['state']=='verified',back
         assert back['collaboration']['responsibility']['identified']
@@ -73,6 +94,8 @@ with tempfile.TemporaryDirectory(prefix='comicdesk-clean-') as temp:
         guard+="\nwith patch('subprocess.run', side_effect=AssertionError('external process')), patch.object(indexdb,'sync_local',side_effect=AssertionError('private scan')), patch.object(indexdb,'run_json',side_effect=AssertionError('CLI')): indexdb.refresh()"
         guard+="\nfrom desk.fusion import session_board,bridge,bounded_sync; from pathlib import Path; "
         guard+="\nwith patch.object(Path,'home',side_effect=AssertionError('HOME lookup')), patch('subprocess.run',side_effect=AssertionError('external process')), patch.object(indexdb,'sync_local',side_effect=AssertionError('private scan')): session_board.snapshot(); session_board.card_detail('sample:review'); bridge.refresh(); bounded_sync.run()"
+        guard+="\nfrom desk.fusion import morning,portable"
+        guard+="\nwith patch.object(Path,'home',side_effect=AssertionError('HOME lookup')), patch('subprocess.run',side_effect=AssertionError('external process')): morning.today_snapshot(); portable.snapshot(); portable.status(); portable.status('github'); portable.backfill()"
         subprocess.run([sys.executable,'-c',guard],cwd=target,env={**env,'PYTHONPATH':str(target/'lib')},check=True)
     finally:p.terminate();p.wait(timeout=5);p.stderr.close()
     p=start()
