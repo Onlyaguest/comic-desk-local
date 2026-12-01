@@ -37,6 +37,22 @@ def mode():
     return 'personal' if config() else 'demo'
 
 
+def readonly():
+    """个人模式可以只读：登记表归别的系统管（比如你自己的稿件网页），桌上只翻、不改。"""
+    c = config()
+    return bool(c and c.get('readonly'))
+
+
+def open_url(x):
+    """config 里 open 写了「在原来的地方打开这篇」的地址模板（{id}），只认 http(s)。"""
+    c = config() or {}
+    t = c.get('open')
+    if not isinstance(t, str) or not t.startswith(('http://', 'https://')):
+        return ''
+    from urllib.parse import quote
+    return t.replace('{id}', quote(x['id'], safe=''))
+
+
 def where():
     """返回 (登记表路径, 稿件根目录)。样例模式首次用时把 samples/publish 复制到 data/publish/demo。"""
     c = config()
@@ -129,6 +145,57 @@ def siblings(x, posts=None):
         if same_pack or same_root:
             out.append(r)
     return out
+
+
+# ---------- 图鉴：每篇稿的封面和配图 ----------
+MAX_IMGS = 80
+
+
+def images(x):
+    """这篇稿的图：写了 cards（稿件目录里的配图文件夹）就看那里 + 稿件目录第一层的图（封面一般放这层），
+    不然看整个稿件目录（跳过 . 开头的和 历史/）。返回相对稿件根目录的路径，给 /api/publish/file 用；封面（文件名带 cover / 封面）排最前。"""
+    try:
+        base = pack_dir(x)
+    except ValueError:
+        return []
+    if base is None or not base.is_dir():
+        return []
+    _, root = where()
+    top = base
+    if x.get('cards'):
+        try:
+            c = inside(root, x['cards'])
+            if c.is_relative_to(base) and c.is_dir():
+                top = c
+        except ValueError:
+            pass
+    found = []
+    pool = sorted(top.rglob('*'))
+    if top != base:
+        pool = sorted(p for p in base.iterdir() if p.is_file()) + pool
+    for p in pool:
+        rel = p.relative_to(base).parts
+        if any(part.startswith('.') or part in ('历史', 'node_modules') for part in rel):
+            continue
+        if p.suffix.lower() in IMG_EXT and p.is_file() and not p.is_symlink():
+            found.append(p)
+        if len(found) >= MAX_IMGS:
+            break
+    found.sort(key=lambda p: (0 if re.search(r'cover|封面', p.name, re.I) else 1, str(p)))
+    return [str(p.relative_to(root)) for p in found]
+
+
+def gallery():
+    """图鉴：有图的稿按日期新到旧，每篇带前几张（点图看大图，点标题回这篇）。"""
+    out = []
+    for x in load():
+        if x.get('status') == '已归档':
+            continue
+        imgs = images(x)
+        if imgs:
+            out.append({**summary(x), 'images': imgs[:8], 'count': len(imgs)})
+    out.sort(key=lambda r: str(r.get('date') or ''), reverse=True)
+    return {'ok': True, 'mode': mode(), 'readonly': readonly(), 'posts': out}
 
 
 # ---------- 我来改 ----------
@@ -433,12 +500,15 @@ def update(pid, patch):
 
 # ---------- 给网页的形状 ----------
 def summary(x):
-    return {k: x.get(k) for k in ('id', 'title', 'platform', 'account', 'status', 'date', 'picked', 'note', 'idea', 'url', 'qa') if x.get(k) not in (None, '')}
+    out = {k: x.get(k) for k in ('id', 'title', 'platform', 'account', 'status', 'date', 'picked', 'note', 'idea', 'url', 'qa', 'source', 'origin') if x.get(k) not in (None, '')}
+    if str(x.get('link') or '').startswith(('http://', 'https://')):
+        out['link'] = x['link']
+    return out
 
 
 def state():
     posts = load()
-    return {'ok': True, 'mode': mode(), 'statuses': STATUS, 'posts': [summary(x) for x in posts]}
+    return {'ok': True, 'mode': mode(), 'readonly': readonly(), 'statuses': STATUS, 'posts': [summary(x) for x in posts]}
 
 
 def post(pid):
@@ -450,7 +520,8 @@ def post(pid):
     _, root = where()
     c = compare(x) if b and b.exists() else None
     return {
-        'ok': True, 'mode': mode(), 'post': summary(x), 'steps': steps(x, posts),
+        'ok': True, 'mode': mode(), 'readonly': readonly(), 'open': open_url(x), 'images': images(x),
+        'post': summary(x), 'steps': steps(x, posts),
         'body': read(b) if b else '', 'bodyDir': str(Path(x['body']).parent) if x.get('body') else '',
         'siblings': [summary(s) for s in siblings(x, posts)],
         'notes': notes(x)[:8], 'commands': [k for k in COMMAND_KEYS if cmd(x, k)],
@@ -471,6 +542,8 @@ def file_bytes(pid, rel):
 
 def action(body):
     op = str(body.get('op') or '')
+    if readonly():
+        raise ValueError('现在是只读：config.local.json 写了 readonly，要改去原来的地方改')
     x = find(str(body.get('id') or ''))
     if op == 'pick':
         return {'ok': True, 'post': summary(update(x['id'], {'picked': bool(body.get('on', True))}))}
