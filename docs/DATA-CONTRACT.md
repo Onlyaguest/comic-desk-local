@@ -1,5 +1,9 @@
 # 数据契约 · desk.v1
 
+## 桌签预览候选
+
+`/journal-preview.html` 为独立待验入口；默认首页不加载。新增 `/api/desk/morning`、`/api/desk/inbox`、`/api/desk/journal/day?date=`、`/api/desk/journal/month?month=` 及 summary/github 的只读 status；均不调用模型。手动 POST morning/refresh 只接受空对象并复用既有来源开关；skills/run 和 schedule 返回未接入，不执行命令。数据只来自虚构 samples 或 `data/fusion/desktop.local.json` 的显式登记，格式、时效、MD 导出边界见 [DESKTOP-PREVIEW.md](DESKTOP-PREVIEW.md)。手账存储在被忽略的 `data/fusion/journal/`，只写当天，不倒填历史。
+
 这张桌子只认下面这些文件。换一个数据来源，只要还产出同样的形状，桌面不用改。
 
 ## 1. `data/content.json`

@@ -2,7 +2,7 @@
 import html, os, urllib.parse
 from desk.paths import ROOT as HERE, APP
 from desk.server import Handler as OriginalHandler, _json
-from . import bridge, session_board, bounded_sync, image_catalog, governance, agent_status
+from . import bridge, session_board, bounded_sync, image_catalog, governance, agent_status, morning, portable
 from desk import publish
 
 
@@ -14,6 +14,9 @@ class Handler(OriginalHandler):
         if not self.allowed():
             return _json(self, 403, {'error': '仅本机访问'})
         path = urllib.parse.urlparse(self.path).path
+        if path in ('/api/desk/morning', '/api/desk/morning/refresh', '/api/desk/inbox',
+                    '/api/desk/journal/day', '/api/desk/journal/month') or path.startswith('/api/desk/skills/'):
+            return self.preview_get(path)
         if path == '/api/health':
             return _json(self, 200, {'ok': True, 'root': str(HERE), 'version': 'desk-fusion-release', 'revision':'2.2', 'pid': os.getpid()})
         if path == '/api/desk/images':
@@ -63,6 +66,47 @@ class Handler(OriginalHandler):
             return self._static('original.html')
         # v2/data、源码和凭据均不作为静态资源暴露。
         return super().do_GET()
+
+    def preview_get(self, path):
+        origin = self.headers.get('Origin')
+        if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (origin and origin != 'http://' + self.headers.get('Host', '')):
+            return _json(self, 403, {'error': '仅接受同源读取'})
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query, keep_blank_values=True)
+        try:
+            if path in ('/api/desk/journal/day', '/api/desk/journal/month'):
+                key = 'date' if path.endswith('/day') else 'month'
+                if set(q) != {key} or len(q[key]) != 1:
+                    raise ValueError('日期参数无效')
+                value = morning.journal_day(q[key][0]) if key == 'date' else morning.journal_month(q[key][0])
+            elif path == '/api/desk/skills/summary/file':
+                if set(q) - {'id', 'download'} or len(q.get('id', [])) != 1 or len(q.get('download', ['0'])) != 1:
+                    raise ValueError('文件编号无效')
+                data = portable.artifact(q['id'][0]).read_bytes()
+                download = q.get('download', ['0'])[0] == '1'
+                if not download:
+                    data = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>已登记会话总结</title><pre style="white-space:pre-wrap;max-width:900px;margin:24px auto;padding:20px">' + html.escape(data.decode('utf-8')) + '</pre></html>').encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/markdown; charset=utf-8' if download else 'text/html; charset=utf-8')
+                if download:
+                    self.send_header('Content-Disposition', 'attachment; filename="session-summary.md"')
+                self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox allow-downloads")
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(data)
+                return
+            else:
+                if q:
+                    raise ValueError('此入口不接受参数')
+                readers = {'/api/desk/morning': morning.today_snapshot,
+                           '/api/desk/morning/refresh': morning.refresh_status,
+                           '/api/desk/inbox': portable.snapshot,
+                           '/api/desk/skills/summary/status': portable.status,
+                           '/api/desk/skills/github/status': lambda: portable.status('github')}
+                if path not in readers:
+                    return _json(self, 404, {'error': '没有此入口'})
+                value = readers[path]()
+            return _json(self, 200, value)
+        except (ValueError, OSError, TypeError):
+            return _json(self, 400, {'error': '登记数据或参数无效，请核对本机配置'})
 
     def publish_get(self, path):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -120,6 +164,24 @@ class Handler(OriginalHandler):
 
     def do_POST(self):
         route=urllib.parse.urlparse(self.path).path
+        if route == '/api/desk/morning/refresh' or route.startswith('/api/desk/skills/') or route == '/api/desk/morning/schedule':
+            if not self.allowed():
+                return _json(self, 403, {'error': '仅本机访问'})
+            origin = self.headers.get('Origin')
+            if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (origin and origin != 'http://' + self.headers.get('Host', '')):
+                return _json(self, 403, {'error': '仅接受同源操作'})
+            try:
+                n = int(self.headers.get('Content-Length', '0'))
+                if n < 0 or n > 512:
+                    raise ValueError()
+                body = __import__('json').loads(self.rfile.read(n) or b'{}')
+                if route != '/api/desk/morning/refresh':
+                    return _json(self, 409, {'error': '本预览未接入执行工具，不运行模型、脚本或外部写入'})
+                if body != {}:
+                    raise ValueError()
+                return _json(self, 200, morning.start_refresh())
+            except (ValueError, TypeError):
+                return _json(self, 400, {'error': '刷新不接受命令、路径或其他参数'})
         if route == '/api/publish/action':
             return self.publish_post()
         if route not in ('/api/desk/space/refresh','/api/desk/sync-index','/api/desk/image-fetch','/api/desk/image-cover'):

@@ -12,6 +12,7 @@
 """
 import argparse, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 import urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +39,14 @@ SEED_GETS = [
     '/api/desk/board?days=7', '/api/desk/board?days=30', '/api/desk/board?days=all',
     '/api/desk/images?q=&source=&status=&offset=0&limit=24',
     '/api/publish/state', '/api/publish/gallery',
+    '/api/desk/morning', '/api/desk/morning/refresh', '/api/desk/inbox',
+    '/api/desk/skills/summary/status', '/api/desk/skills/github/status',
+    '/api/desk/skills/summary/file?id=sample-summary&download=1',
 ]
+_today = datetime.now(timezone(timedelta(hours=8))).date()
+for _day in (_today, _today - timedelta(days=1)):
+    SEED_GETS += ['/api/desk/journal/day?date=' + _day.isoformat(),
+                  '/api/desk/journal/month?month=' + _day.isoformat()[:7]]
 
 
 def canon_body(b):
