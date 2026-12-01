@@ -70,6 +70,8 @@ class Handler(OriginalHandler):
         try:
             if path == '/api/publish/state':
                 return _json(self, 200, publish.state())
+            if path == '/api/publish/gallery':
+                return _json(self, 200, publish.gallery())
             if path == '/api/publish/post':
                 return _json(self, 200, publish.post(one('id')))
             if path == '/api/publish/diff':

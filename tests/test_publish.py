@@ -125,6 +125,62 @@ class PublishTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pub.run(x, 'push')
 
+    def test_gallery_lists_images_per_post(self):
+        g = pub.gallery()
+        ids = [x['id'] for x in g['posts']]
+        self.assertIn('sample-desk-intro', ids)
+        self.assertIn('sample-tea-timer', ids)
+        intro = next(x for x in g['posts'] if x['id'] == 'sample-desk-intro')
+        self.assertTrue(intro['images'][0].endswith('cover.svg'))  # 封面排最前
+        for rel in intro['images']:
+            self.assertTrue(pub.file_bytes('sample-desk-intro', rel).is_file())
+        self.assertEqual(pub.post('sample-desk-intro')['images'], intro['images'])
+        self.assertEqual(pub.post('sample-idea')['images'], [])
+        idea = pub.post('sample-idea')['post']
+        self.assertEqual(idea['origin'], '选题池 · 样例 01')
+        self.assertTrue(idea['link'].startswith('https://'))
+
+    def test_images_skip_hidden_history_and_outside_cards(self):
+        root = Path(self.temp.name) / 'mine'
+        for d in ('p1/imgs', 'p1/.desk', 'p1/历史/old', 'other'):
+            (root / d).mkdir(parents=True)
+        for f in ('p1/imgs/a.png', 'p1/.desk/x.png', 'p1/历史/old/y.png', 'p1/z.png', 'other/o.png'):
+            (root / f).write_bytes(b'\x89PNG')
+        (root / 'posts.json').write_text(json.dumps([
+            {'id': 'p1', 'title': '只看配图目录', 'status': '待发', 'pack': 'p1', 'cards': 'p1/imgs'},
+            {'id': 'p2', 'title': '整个目录', 'status': '草稿', 'pack': 'p1'},
+            {'id': 'p3', 'title': 'cards 越出稿件目录就不认', 'status': '草稿', 'pack': 'p1', 'cards': 'other'},
+            {'id': 'p4', 'title': '链接只认 http', 'status': '灵感', 'link': 'javascript:alert(1)'}]), encoding='utf-8')
+        pub.CONF.parent.mkdir(parents=True, exist_ok=True)
+        pub.CONF.write_text(json.dumps({'posts': str(root / 'posts.json')}), encoding='utf-8')
+        self.assertEqual(sorted(pub.images(pub.find('p1'))), ['p1/imgs/a.png', 'p1/z.png'])  # 配图目录 + 稿件目录第一层（封面）
+        (root / 'p1/imgs/sub').mkdir(); (root / 'p1/imgs/sub/b.png').write_bytes(b'x')
+        self.assertIn('p1/imgs/sub/b.png', pub.images(pub.find('p1')))
+        self.assertEqual(sorted(pub.images(pub.find('p2'))), ['p1/imgs/a.png', 'p1/imgs/sub/b.png', 'p1/z.png'])
+        self.assertEqual(sorted(pub.images(pub.find('p3'))), ['p1/imgs/a.png', 'p1/imgs/sub/b.png', 'p1/z.png'])
+        self.assertNotIn('link', pub.summary(pub.find('p4')))
+        with self.assertRaises(ValueError):
+            pub.file_bytes('p1', 'other/o.png')
+
+    def test_readonly_personal_mode_refuses_writes(self):
+        root = Path(self.temp.name) / 'mine'
+        root.mkdir(parents=True)
+        reg = root / 'posts.json'
+        reg.write_text(json.dumps([{'id': 'a b', 'title': '别人的登记表', 'status': '待发'}]), encoding='utf-8')
+        before = reg.read_text(encoding='utf-8')
+        pub.CONF.parent.mkdir(parents=True, exist_ok=True)
+        pub.CONF.write_text(json.dumps({'posts': str(reg), 'readonly': True, 'open': 'https://example.com/a/{id}'}), encoding='utf-8')
+        self.assertTrue(pub.state()['readonly'])
+        d = pub.post('a b')
+        self.assertEqual(d['open'], 'https://example.com/a/a%20b')
+        for body in ({'op': 'pick', 'id': 'a b'}, {'op': 'status', 'id': 'a b', 'status': '已发出'},
+                     {'op': 'note', 'id': 'a b', 'kind': 'patch', 'text': '改'}, {'op': 'export', 'id': 'a b'}):
+            with self.assertRaises(ValueError):
+                pub.action(body)
+        self.assertEqual(reg.read_text(encoding='utf-8'), before)
+        pub.CONF.write_text(json.dumps({'posts': str(reg), 'open': 'file:///etc/passwd'}), encoding='utf-8')
+        self.assertEqual(pub.post('a b')['open'], '')
+
 
 if __name__ == '__main__':
     unittest.main()

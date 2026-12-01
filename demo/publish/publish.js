@@ -1,4 +1,4 @@
-// 发稿台页面：#/ 列表 · #/p/<id> 一篇 · #/diff/<id> 外改对比 · #/cmp/<a>/<b> 两版并排。只调本机 /api/publish/*。
+// 发稿台页面：#/ 列表 · #/p/<id> 一篇 · #/tu 图鉴（每篇的封面和配图）· #/diff/<id> 外改对比 · #/cmp/<a>/<b> 两版并排。只调本机 /api/publish/*。
 (function () {
   'use strict';
   const view = document.getElementById('view');
@@ -46,19 +46,22 @@
     for (const p of parts) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
     return '../api/publish/file?id=' + encodeURIComponent(id) + '&p=' + encodeURIComponent(out.join('/'));
   };
-  const tag = (x) => `<span class="tag s-${esc(x.status)}">${esc(x.status)}</span>${x.account ? `<span class="tag">${esc(x.platform || '')} · ${esc(x.account)}</span>` : ''}${x.date ? `<span>${esc(x.date)}</span>` : ''}`;
+  const fileUrl = (id, rel) => '../api/publish/file?id=' + encodeURIComponent(id) + '&p=' + encodeURIComponent(rel);
+  const setMode = (d) => { document.getElementById('mode').textContent = d.mode === 'demo' ? '离线样例' : d.readonly ? '个人模式 · 只读' : '个人模式'; };
+  const tabs = (on) => `<div class="tabs"><a class="tab${on === 'list' ? ' on' : ''}" href="#/">📝 稿子和选题</a><a class="tab${on === 'tu' ? ' on' : ''}" href="#/tu">🖼 图鉴</a></div>`;
+  const tag = (x) => `<span class="tag s-${esc(x.status)}">${esc(x.status)}</span>${x.source ? `<span class="tag">🔥 ${esc(x.source)}</span>` : ''}${x.origin ? `<span class="tag">📥 ${esc(x.origin)}</span>` : ''}${x.account ? `<span class="tag">${esc(x.platform || '')} · ${esc(x.account)}</span>` : ''}${x.date ? `<span>${esc(x.date)}</span>` : ''}`;
 
   // ---- 列表 ----
   let filter = '';
   try { filter = localStorage.getItem('publish-filter') || ''; } catch (e) {}
   async function list() {
     const s = await get('../api/publish/state');
-    document.getElementById('mode').textContent = s.mode === 'demo' ? '离线样例' : '个人模式';
+    setMode(s);
     const accs = [...new Set(s.posts.map((x) => x.account).filter(Boolean))];
     const card = (x) => `<a class="it${x.picked ? ' picked' : ''}" href="#/p/${encodeURIComponent(x.id)}" data-acc="${esc(x.account || '')}"><b>${x.picked ? '⭐ ' : ''}${esc(x.status === '灵感' ? (x.idea || x.title) : x.title)}</b><div class="meta">${tag(x)}</div>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}</a>`;
     const show = (x) => !filter || x.account === filter;
     const picked = s.posts.filter((x) => x.picked && !['已发出', '已归档'].includes(x.status) && show(x));
-    let html = `<h1>我的稿子</h1><div class="sub">${s.mode === 'demo' ? '现在是离线样例，稿子都是编的；接自己的稿子见 docs/PUBLISH.md。' : '读的是你在 config.local.json 里指定的登记表。'}</div>`;
+    let html = tabs('list') + `<h1>我的稿子</h1><div class="sub">${s.mode === 'demo' ? '现在是离线样例，稿子都是编的；接自己的稿子见 docs/PUBLISH.md。' : '读的是你在 config.local.json 里指定的登记表' + (s.readonly ? '（只读：桌上只翻，改状态去原来的地方）。' : '。')}</div>`;
     html += `<div class="chips"><button class="chip${filter ? '' : ' on'}" data-f="">全部</button>${accs.map((a) => `<button class="chip${a === filter ? ' on' : ''}" data-f="${esc(a)}">${esc(a)}</button>`).join('')}</div>`;
     if (picked.length) html += `<h2>⭐ 挑了要发的 · ${picked.length}</h2>` + picked.map(card).join('');
     for (const st of s.statuses) {
@@ -75,7 +78,7 @@
   async function one(id) {
     const d = await get('../api/publish/post?id=' + encodeURIComponent(id));
     if (!d.ok) { view.innerHTML = `<p class="empty">${esc(d.error || '没有这篇')}</p><a class="btn" href="#/">← 回列表</a>`; return; }
-    document.getElementById('mode').textContent = d.mode === 'demo' ? '离线样例' : '个人模式';
+    setMode(d);
     const x = d.post;
     const B = (label, attrs, cls) => `<button class="btn ${cls || ''}" ${attrs}>${label}</button>`;
     const rows = {
@@ -93,11 +96,21 @@
       send: () => B('复制标题', 'id="ct"') + (d.body ? B('复制正文', 'id="cb"') : '') + (d.commands.includes('preview') ? B('跑预览', 'data-run="preview"') : '') + (x.status !== '已发出' ? B('我发出去了', 'data-sent="1"') : ''),
       archive: () => B(x.url ? '改链接' : '填链接', 'data-url="1"') + (x.url ? `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">看原文</a>` : '') + (x.status !== '已归档' ? B('归档', 'data-status="已归档"') : B('放回草稿', 'data-status="草稿"')),
     };
+    if (d.readonly) {
+      for (const k of Object.keys(rows)) if (k !== 'send' && k !== 'write') delete rows[k];
+      rows.send = () => B('复制标题', 'id="ct"') + (d.body ? B('复制正文', 'id="cb"') : '');
+    }
+    const links = (d.open ? `<a class="btn p" href="${esc(d.open)}" target="_blank" rel="noopener">去原来的地方改 ↗</a>` : '') + (x.link ? `<a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener">相关链接 ↗</a>` : '') + (x.url ? `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">看原文 ↗</a>` : '');
+    const pics = d.images || [];
+    const gal = pics.length ? `<h2 id="tu">🖼 这篇的图 · ${pics.length} 张 <a class="more" href="#/tu">全部图鉴 →</a></h2><div class="gal">${pics.map((r) => `<a href="${esc(fileUrl(x.id, r))}" target="_blank" rel="noopener" title="${esc(r.split('/').pop())}"><img loading="lazy" src="${esc(fileUrl(x.id, r))}" alt="${esc(r.split('/').pop())}"></a>`).join('')}</div>` : '';
     const flow = d.steps.map((s) => `<div class="st ${s.state}"><div class="ic">${ICON[s.state] || ''}</div><div><b>${esc(s.label)}</b><div class="d">${esc(s.detail)}</div></div>${rows[s.k] ? `<div class="row">${rows[s.k]()}</div>` : ''}<div class="out" hidden></div></div>`).join('');
-    view.innerHTML = `<a class="btn" href="#/">← 列表</a><h1>${x.picked ? '⭐ ' : ''}${esc(x.title)}</h1><div class="meta">${tag(x)}</div>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}
+    view.innerHTML = `<a class="btn" href="#/">← 列表</a>${pics.length ? ` <a class="btn" href="#/p/${encodeURIComponent(x.id)}" data-jump="tu">🖼 看图 · ${pics.length}</a>` : ''}<h1>${x.picked ? '⭐ ' : ''}${esc(x.title)}</h1><div class="meta">${tag(x)}</div>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}
+      ${links ? `<div class="btns">${links}</div>` : ''}${d.readonly ? '<div class="sub">只读：这里只翻和复制，改状态、挑稿去原来的地方。</div>' : ''}
       <h2>走到哪了</h2><div class="flow">${flow}</div>
       ${x.status === '灵感' && x.idea ? `<div class="body"><p>${esc(x.idea)}</p></div>` : ''}
+      ${gal}
       ${d.body ? `<h2>正文</h2><div class="body" id="body">${md(d.body, imgFor(x.id, d.bodyDir))}</div>` : ''}`;
+    const j = view.querySelector('[data-jump]'); if (j) j.onclick = (e) => { e.preventDefault(); document.getElementById('tu').scrollIntoView({ behavior: 'smooth' }); };
     wire(x, d);
   }
   function wire(x, d) {
@@ -123,6 +136,22 @@
     });
     const ct = $('#ct'); if (ct) ct.onclick = () => copy(x.title || '');
     const cb = $('#cb'); if (cb) cb.onclick = () => copy($('#body').innerText.trim());
+  }
+
+  // ---- 图鉴：按稿看封面和配图，点标题回这篇 ----
+  async function tu() {
+    const g = await get('../api/publish/gallery');
+    setMode(g);
+    const accs = [...new Set(g.posts.map((x) => x.account).filter(Boolean))];
+    const show = (x) => !filter || x.account === filter;
+    const xs = g.posts.filter(show);
+    let html = tabs('tu') + `<h1>图鉴</h1><div class="sub">每篇稿的封面和配图，按日期新到旧。点图看大图，点标题回到那篇稿。</div>`;
+    html += `<div class="chips"><button class="chip${filter ? '' : ' on'}" data-f="">全部</button>${accs.map((a) => `<button class="chip${a === filter ? ' on' : ''}" data-f="${esc(a)}">${esc(a)}</button>`).join('')}</div>`;
+    if (!xs.length) html += '<p class="empty">还没有带图的稿。</p>';
+    html += xs.map((x) => `<section class="tuset"><a class="tuhead" href="#/p/${encodeURIComponent(x.id)}"><b>${esc(x.title || x.id)}</b><span class="meta">${tag(x)}<span>${x.count} 张</span></span></a>
+      <div class="gal">${x.images.map((r) => `<a href="${esc(fileUrl(x.id, r))}" target="_blank" rel="noopener" title="${esc(r.split('/').pop())}"><img loading="lazy" src="${esc(fileUrl(x.id, r))}" alt="${esc(r.split('/').pop())}"></a>`).join('')}${x.count > x.images.length ? `<a class="morepics" href="#/p/${encodeURIComponent(x.id)}">还有 ${x.count - x.images.length} 张 →</a>` : ''}</div></section>`).join('');
+    view.innerHTML = html;
+    view.querySelectorAll('.chip').forEach((c) => c.onclick = () => { filter = c.dataset.f; try { localStorage.setItem('publish-filter', filter); } catch (e) {} tu(); });
   }
 
   // ---- 外改对比 ----
@@ -163,6 +192,7 @@
     const [kind, p1, p2] = h.split('/');
     window.scrollTo(0, 0);
     if (kind === 'p' && p1) return one(p1);
+    if (kind === 'tu') return tu();
     if (kind === 'diff' && p1) return diff(p1);
     if (kind === 'cmp' && p1 && p2) return cmp(p1, p2);
     return list();

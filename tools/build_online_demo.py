@@ -37,7 +37,7 @@ SEED_GETS = [
     '/api/desk/agent-status', '/api/desk/space',
     '/api/desk/board?days=7', '/api/desk/board?days=30', '/api/desk/board?days=all',
     '/api/desk/images?q=&source=&status=&offset=0&limit=24',
-    '/api/publish/state',
+    '/api/publish/state', '/api/publish/gallery',
 ]
 
 
@@ -242,6 +242,12 @@ def follow(path, d):
         for img in set(re.findall(r'\]\(((?:\./)?imgs/[^)\s]+)\)', d.get('body') or '')):
             rel = '/'.join(x for x in (base_dir, img.removeprefix('./')) if x)
             more.append('/api/publish/file?id=' + pid + '&p=' + urllib.parse.quote(rel, safe=''))
+        for rel in d.get('images') or []:
+            more.append('/api/publish/file?id=' + pid + '&p=' + urllib.parse.quote(rel, safe=''))
+    if path.startswith('/api/publish/gallery'):
+        for x in d.get('posts', []):
+            for rel in x.get('images') or []:
+                more.append('/api/publish/file?id=' + urllib.parse.quote(x['id'], safe='') + '&p=' + urllib.parse.quote(rel, safe=''))
     if path.startswith('/api/desk/card'):
         for rid in set(re.findall(r'"receiptId":\s*"([^"]+)"', json.dumps(d, ensure_ascii=False))):
             for i in range(4):
