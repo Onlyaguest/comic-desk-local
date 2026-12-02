@@ -113,6 +113,10 @@ class SummaryTests(unittest.TestCase):
                 self.assertFalse(quota.summary()['installed'])
             self.assertFalse(Path(d, 'args').exists())
 
+    def test_sample_mode_opt_out_hides_demo(self):
+        with self.settings(True, enabled=False):
+            self.assertEqual(quota.summary(), {'ok': True, 'installed': False, 'items': []})
+
     def test_garbage_and_timeout_reported_not_raised(self):
         with tempfile.TemporaryDirectory() as d:
             with self.settings(False, cmd=fake_cli(d, 'Traceback: boom')):

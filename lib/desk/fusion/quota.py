@@ -38,10 +38,8 @@ def _settings():
     except (OSError, ValueError):
         cfg = {}
     demo = bool(cfg.get('demo', True))
-    enabled = cfg.get('codexbarEnabled')
-    if enabled is None:
-        enabled = not demo
-    return demo, bool(enabled), str(cfg.get('codexbarCommand') or '')
+    enabled = cfg.get('codexbarEnabled')  # None=按模式（个人读真的、样例给演示）；False=两种模式都不显示
+    return demo, enabled, str(cfg.get('codexbarCommand') or '')
 
 
 def find_cli(explicit=''):
@@ -175,8 +173,10 @@ def sample(now=None):
 
 def summary():
     demo, enabled, explicit = _settings()
-    if not enabled:
-        items = sample() if demo else []
+    if enabled is False:
+        return {'ok': True, 'installed': False, 'items': []}
+    if not enabled and demo:
+        items = sample()
         if items:
             return _result(items, 'sample', demo=True, note='样例数据，不对应真实账号')
         return {'ok': True, 'installed': False, 'items': []}
