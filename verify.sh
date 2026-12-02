@@ -32,5 +32,7 @@ curl -fsS -X POST "http://127.0.0.1:$PORT/api/action" \
 
 curl -fsS "http://127.0.0.1:$PORT/api/desk/agent-status" \
   | "$PY" -c "import sys,json; d=json.load(sys.stdin); assert d.get('ok') and 'counts' in d; print('agent-status', len(d['items']))"
+curl -fsS "http://127.0.0.1:$PORT/api/desk/quota" \
+  | "$PY" -c "import sys,json; d=json.load(sys.stdin); assert d.get('ok') and 'installed' in d; print('quota', 'demo' if d.get('demo') else ('installed' if d['installed'] else 'not-installed'), len(d['items']))"
 echo
 echo "PASS"

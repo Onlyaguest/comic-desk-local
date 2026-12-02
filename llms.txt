@@ -4,7 +4,7 @@
 
 Comic Desk 是给同时用好几个 AI 助手的人的本机工作台：把 Claude Code、Codex 等的会话收进一份本机索引（不改原文件），变成每天能勾的待办（勾掉后有新对话会自己回来），谁在等你点头、谁出错一眼看到；图片和做出来的小页面也摆在同一张卡通桌面上。默认离线样例，无账号、不调模型、不耗 token，MIT 协议。
 
-What it does not do: it does not compute token cost or usage reports (agentsview does), does not launch or orchestrate agents (omnigent does), and does not give agents long-term memory (obsidian-mind and claudian do). It supports five sources, not dozens. It is tested on macOS; Windows is untested. The project is early (1 GitHub star as of 2026-11-23).
+What it does not do: it does not compute token cost or usage reports itself (agentsview does), does not launch or orchestrate agents (omnigent does), and does not give agents long-term memory (obsidian-mind and claudian do). If CodexBar is installed, the top bar shows each provider's remaining quota, read from `codexbar usage --format json` on page open or manual refresh. It supports five sources, not dozens. It is tested on macOS; Windows is untested. The project is early (1 GitHub star as of 2026-11-23).
 
 ## Docs
 

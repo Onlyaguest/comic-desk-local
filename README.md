@@ -13,7 +13,7 @@
 
 **默认离线样例模式，无账号、无 AI / token 消耗，无需 Codex、Claude、Mirasim 或 Cohub CLI。**
 
-不做的事：不算 token 花费、不调度助手、不给助手注入记忆。和 agentsview、omnigent、Obsidian 记忆插件各自做什么、怎么选，见 [对比页](docs/COMPARISON.md)。
+不做的事：不自己算花费（装了 [CodexBar](https://github.com/steipete/CodexBar) 能在顶栏看各家额度）、不调度助手、不给助手注入记忆。和 agentsview、omnigent、Obsidian 记忆插件各自做什么、怎么选，见 [对比页](docs/COMPARISON.md)。
 
 > **In English:** [Try the online demo](https://raw.githack.com/Onlyaguest/comic-desk-local/main/demo/index.html) (sample data, read-only, no install). Comic Desk is a local-first desk for people who work with several AI coding agents. It indexes Claude Code and Codex sessions (plus WorkBuddy, Cohub and Mirasim if you turn them on) into one local SQLite index, turns each day's sessions into a check-off list that reopens when a session gets new dialogue, flags agents that are waiting on you or have errored, and shelves your images and small HTML apps. Offline sample mode, no account, no AI calls, MIT. Not a cost tracker or an orchestrator — see the [comparison](docs/COMPARISON.md) and [llms.txt](llms.txt).
 
@@ -78,6 +78,14 @@ python3 tools/import_files.py /完整路径/报告.html /完整路径/海报-fin
 仅登记显式给定的文件，以 mtime/size 判断变化，不遍历整个磁盘；图片和 HTML 出现在索引及展台。HTML 从独立本机端口预览，支持同目录 / 子目录资源。依赖父目录、开发服务器、登录或第三方 API 的应用需自行启动其依赖。
 
 想从空数据开始：**另解压一份代码**，首次启动前运行 `python3 tools/setup_personal.py`，然后双击启动。不会清空你已经用过的目录。
+
+## 可选：顶栏看各家额度（CodexBar）
+
+装了 [CodexBar](https://github.com/steipete/CodexBar)（Mac 菜单栏的 AI 额度表，`brew install --cask codexbar`），顶栏会多一个 ⛽ 小标：Codex、Claude 等这一档额度还剩多少，点开看每个窗口多久重置；读不到的家照实写「读不到」和原因。
+
+- 读的是 CodexBar 命令行 `codexbar usage --format json`，按你在 CodexBar 里开的那几家；PATH 里的 `codexbar` 和 `CodexBar.app` 自带的命令行都认，也可以在 `data/sources.local.json` 写 `"codexbarCommand"` 指定路径。
+- 只在开页、点「更新会话索引」或小标里「再读一次」时读，不后台轮询；只留额度数，邮箱、组织、登录方式都不往页面传，也不落盘。
+- 没装 CodexBar 就不显示，也不报错。个人模式默认开，`"codexbarEnabled": false` 关掉；样例模式只给一份虚构的演示额度、不调外部命令，想在样例模式下也看自己的就写 `"codexbarEnabled": true`。
 
 ## 可选：接真实会话
 

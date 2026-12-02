@@ -25,7 +25,7 @@ English: agentsview helps you *search and measure* agent sessions; omnigent help
 | 会话进本机索引 · Local session index | 有：只读原日志，写一份可重建的 SQLite 索引（含全文检索），不改原文件 | 有：同步进本机 SQLite，全文搜索，可选按意思搜索 | 有本机历史，主打跨设备同步 | 插件内的会话标签页和会话管理 | 不索引会话，把知识写成笔记 |
 | 每天的待办 · Daily check-off | **有**：当天和往日没收口的会话变成待办，可勾、可放下；勾掉后有新对话会自动重新出现；记录只追加 | README 未提到 | README 未提到 | README 未提到 | 有晨会 / 收工命令，由助手整理笔记 |
 | 助手状态 · Agent status | **有（可选）**：装钩子后 Claude Code / Codex 自己报「在干 / 等你 / 做完 / 出错」，顶栏显示数量 | 会话有新消息时网页实时刷新（SSE）；有活跃时间等统计；README 未提到「等你 / 出错」提示 | 有，且能暂停等你批准高风险操作 | 插件内显示会话活动 | 无 |
-| 花费统计 · Token / cost | **不做**：只原样显示来源给出的用量字段，不估账单 | **强项**：按会话 / 模型 / 日算 token 和花费 | 可设花费上限 | 无 | 无 |
+| 花费统计 · Token / cost | **不做**：只原样显示来源给出的用量字段，不估账单；装了 CodexBar 时顶栏显示各家剩余额度 | **强项**：按会话 / 模型 / 日算 token 和花费 | 可设花费上限 | 无 | 无 |
 | 指挥助手干活 · Orchestration | **不做**：不启动、不调度助手 | 不做 | **强项** | 在笔记库里直接和助手对话，会话间可互发消息 | 通过助手自己的命令工作 |
 | 给助手长期记忆 · Agent memory | **不做**：不往助手的上下文里注入东西 | 不做 | 可选记忆扩展 | 项目共享说明和记忆文件 | **强项** |
 | 图片和作品 · Images & made things | **有**：已登记图片的图像册；本机 HTML 小应用 / 报告的展台，可置顶、改名、看版本 | 工具输出图片可选 OCR 搜索 | 无 | 无 | 无 |
@@ -44,7 +44,7 @@ English: agentsview helps you *search and measure* agent sessions; omnigent help
 
 ## 我们不做什么 · What Comic Desk does not do
 
-- 不算 token 花费、不出用量报表——要这个用 **agentsview**。
+- 不自己算 token 花费、不出用量报表——要这个用 **agentsview**；装了 CodexBar 的话，顶栏能看各家额度还剩多少。
 - 不启动、不调度、不编排助手，不跨设备同步——要这个用 **omnigent**。
 - 不给助手注入长期记忆、不在笔记库里和助手对话——要这个用 **obsidian-mind** 或 **claudian**。
 - 不支持几十种助手：现在只接 Claude Code、Codex、WorkBuddy、Cohub、Mirasim 五个来源。
