@@ -2,6 +2,7 @@
 
 ## 未发版
 
+- **顶栏看各家额度（可选，读 CodexBar）**：装了 [CodexBar](https://github.com/steipete/CodexBar) 的话，顶栏多一个 ⛽ 小标，显示 Codex、Claude 等这一档额度还剩多少、多久重置，读不到的家照实标原因；没装就不显示、不报错。只在开页和手动刷新时读 `codexbar usage --format json`，不轮询，不传也不存账号；样例模式给一份虚构演示额度，不调外部命令。工作台自己仍然不算花费。
 - **发稿台多了「图鉴」**：每篇稿的封面和配图按稿排开，点图看大图、点标题回稿；稿件页里也能直接看这篇的图。配图文件夹用 `cards` 指定，不写就看整个稿件目录。
 - **接自己的登记表可以只读**：`config.local.json` 写 `readonly: true` 就只翻不改，`open` 给「去原来的地方改」按钮；登记表里的 `source` / `origin` / `link` 显示成来源标签和链接。见 `docs/PUBLISH.md`。
 

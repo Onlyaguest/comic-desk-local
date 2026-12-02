@@ -2,7 +2,7 @@
 import html, os, urllib.parse
 from desk.paths import ROOT as HERE, APP
 from desk.server import Handler as OriginalHandler, _json
-from . import bridge, session_board, bounded_sync, image_catalog, governance, agent_status
+from . import bridge, session_board, bounded_sync, image_catalog, governance, agent_status, quota
 from desk import publish
 
 
@@ -48,6 +48,8 @@ class Handler(OriginalHandler):
             return _json(self,200,session_board.snapshot(days=days,pins=pins))
         if path == '/api/desk/agent-status':
             return _json(self, 200, agent_status.summary())
+        if path == '/api/desk/quota':
+            return _json(self, 200, quota.summary())
         if path == '/api/desk/space':
             return _json(self, 200, bridge.state())
         if path in ('/publish', '/publish/'):

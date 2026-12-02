@@ -34,7 +34,7 @@ SEED_GETS = [
     '/api/index/sessions?q=&source=&from=&to=&offset=0&limit=30',
     '/api/index/artifacts?q=&source=&from=&to=&offset=0&limit=30',
     '/api/index/artifacts?q=&source=&from=&to=&offset=0&limit=30&images=1',
-    '/api/desk/agent-status', '/api/desk/space',
+    '/api/desk/agent-status', '/api/desk/quota', '/api/desk/space',
     '/api/desk/board?days=7', '/api/desk/board?days=30', '/api/desk/board?days=all',
     '/api/desk/images?q=&source=&status=&offset=0&limit=24',
     '/api/publish/state', '/api/publish/gallery',

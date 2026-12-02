@@ -1,0 +1,27 @@
+[
+  {
+    "provider": "codex",
+    "source": "sample",
+    "usage": {
+      "primary": {"usedPercent": 28, "windowMinutes": 300, "resetsAt": "2026-01-01T02:15:00Z"},
+      "secondary": {"usedPercent": 59, "windowMinutes": 10080, "resetsAt": "2026-01-03T16:00:00Z"},
+      "tertiary": null,
+      "updatedAt": "2026-01-01T00:00:00Z"
+    }
+  },
+  {
+    "provider": "claude",
+    "source": "sample",
+    "usage": {
+      "primary": {"usedPercent": 64, "windowMinutes": 300, "resetsAt": "2026-01-01T01:05:00Z"},
+      "secondary": {"usedPercent": 37, "windowMinutes": 10080, "resetsAt": "2026-01-05T09:00:00Z"},
+      "tertiary": null,
+      "updatedAt": "2026-01-01T00:00:00Z"
+    }
+  },
+  {
+    "provider": "kimi",
+    "source": "sample",
+    "error": {"code": 1, "kind": "provider", "message": "样例：这家没填 API key，CodexBar 读不到"}
+  }
+]
