@@ -11,7 +11,7 @@
   const names=Object.fromEntries(lanes), member='/library.html';
   let source=null,board=null,mode='board',query='',project='',sourceFilter='',days='7',cardLimit=240,busy=false,arranging=false,detailId=null,returnFocus=null,sheetFocus=null,sheetView='work',collaboration=null,detailsTicket=0;
   const stage=$('#stage'),mini=$('.board');
-  $('.brand').innerHTML='<b>MY DESK</b><span>漫画工作台 · 融合版</span>';
+  $('.brand').innerHTML='<b>MY DESK</b><span>元子的赛博工作台</span>';
   const tools=document.createElement('nav');tools.className='fusion-tools';tools.setAttribute('aria-label','书桌操作');
   tools.innerHTML='<button id="nearBoard">走近看板</button><button id="arrangeDesk" aria-pressed="false">摆一摆</button><button id="resetDesk" hidden>物件归位</button><a href="/original.html">原版</a>';
   $('#hud').insertBefore(tools,$('.tools'));
