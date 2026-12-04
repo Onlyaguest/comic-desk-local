@@ -1,6 +1,6 @@
 # 元子的赛博工作台 · Comic Desk
 
-> **把 Claude Code / Codex 的会话变成每天能勾的待办，哪个 AI 在等你一眼看到。**
+> **AI 会话待办：把 Claude Code / Codex 的会话变成每天能勾的待办，哪个 AI 在等你一眼看到。**
 > Turn your Claude Code / Codex sessions into a daily check-off todo list, and see at a glance which AI agent is waiting on you.
 >
 > 原名「漫画工作台」，仓库名 `comic-desk-local` 不变。作者：[元子](https://yuanzi.online)（WaytoAGI）。
